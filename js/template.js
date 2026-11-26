@@ -248,7 +248,7 @@ export function renderCard({ card, note, nt, deckName }) {
   });
   const ctxQ = { fields, ord: card.ord, side: 'q', typeSpec: null };
   let q = renderNodes(parseTemplate(tmpl?.qfmt || ''), ctxQ).trim();
-  const ctxA = { fields: { ...fields, FrontSide: q.split(TYPE_MARKER).join('') }, ord: card.ord, side: 'a', typeSpec: null };
+  const ctxA = { fields: { ...fields, FrontSide: q }, ord: card.ord, side: 'a', typeSpec: null };
   let a = renderNodes(parseTemplate(tmpl?.afmt || ''), ctxA).trim();
   const typeSpec = ctxQ.typeSpec;
   let expected = '';
@@ -257,7 +257,21 @@ export function renderCard({ card, note, nt, deckName }) {
     expected = typeSpec.cloze ? clozeOnly(raw, card.ord + 1) : raw;
     expected = stripHtml(stripMedia(expected));
   }
-  if (!ctxA.typeSpec) a = a.split(TYPE_MARKER).join('');
+  if (!typeSpec) {
+    a = a.split(TYPE_MARKER).join('');
+  } else {
+    // Like Anki: the comparison also replaces a {{type:}} that came in via {{FrontSide}},
+    // and <hr id=answer> is moved so it sits right above the comparison. Show it only once.
+    const parts = a.split(TYPE_MARKER);
+    if (parts.length > 1) {
+      const hrRe = /<hr[^>]*\bid\s*=\s*["']?answer["']?[^>]*>/gi;
+      const hadHr = hrRe.test(a);
+      let after = parts.pop();
+      let before = parts.join('');
+      if (hadHr) { before = before.replace(hrRe, ''); after = after.replace(hrRe, ''); }
+      a = before + (hadHr ? '<hr id=answer>' : '') + TYPE_MARKER + after;
+    }
+  }
   return { q, a, typeSpec, expected, hasTypeOnAnswer: !!ctxA.typeSpec };
 }
 
