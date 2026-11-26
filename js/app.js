@@ -237,7 +237,26 @@ function settingsView(root) {
       } }, 'Smazat všechna data')),
     h('p', { class: 'muted small' }, 'Data jsou uložena jen v tomto zařízení (v úložišti prohlížeče). Pravidelně si exportujte zálohu do Souborů.'),
     h('h3', {}, 'O aplikaci'),
+    h('div', { class: 'opt' }, h('div', { class: 'opt-label' }, 'Verze'), h('div', { class: 'row gap' }, versionEl(),
+      h('button', { class: 'btn small', onclick: checkUpdate }, 'Zkontrolovat aktualizaci'))),
     h('p', { class: 'muted small' }, 'AnkiPad – offline opakovač kartiček kompatibilní s balíčky Anki (.apkg, .colpkg). Není oficiální aplikací Anki.')));
+}
+
+function versionEl() {
+  const el = h('span', { class: 'muted' }, '…');
+  (window.caches ? caches.keys() : Promise.resolve([])).then((keys) => {
+    const k = keys.find((x) => x.startsWith('ankipad-'));
+    el.textContent = k ? k.slice(8) : 'bez offline režimu';
+  });
+  return el;
+}
+
+async function checkUpdate() {
+  const reg = await navigator.serviceWorker?.getRegistration();
+  if (!reg) return toast('Offline režim není aktivní (otevřete aplikaci přes https).');
+  try { await reg.update(); } catch { return toast('Nelze se připojit – zkuste to s internetem.'); }
+  if (reg.installing || reg.waiting) toast('Stahuji novou verzi, aplikace se za chvíli sama obnoví…', 5000);
+  else toast('Máte nejnovější verzi.');
 }
 
 async function doBackup() {
@@ -313,7 +332,11 @@ async function boot() {
   go('decks', {}, { tab: true });
   const dev = /^(localhost|127\.)/.test(location.hostname) && !location.search.includes('sw');
   if ('serviceWorker' in navigator && location.protocol !== 'file:' && !dev) {
-    navigator.serviceWorker.register('sw.js').catch((e) => console.warn('SW', e));
+    const hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController) location.reload(); });
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
+      .then((reg) => reg.update().catch(() => {}))
+      .catch((e) => console.warn('SW', e));
   }
 }
 
