@@ -121,6 +121,12 @@ textarea.code { width: 100%; font-family: Menlo, monospace; font-size: 14px; pad
 .ease-ivl { font-size: 13px; font-weight: 400; color: var(--muted); min-height: 16px; }
 .ease1 .ease-name { color: var(--again); } .ease2 .ease-name { color: var(--hard); }
 .ease3 .ease-name { color: var(--good); } .ease4 .ease-name { color: var(--easy); }
+.btn.ease { position: relative; }
+.key-hint {
+  position: absolute; top: 4px; right: 6px; font: 600 11px/1 Menlo, monospace; color: var(--muted);
+  border: 1px solid var(--line); border-radius: 4px; padding: 2px 4px; background: var(--bg);
+}
+.key-hint.inline { position: static; margin-left: 10px; color: rgba(255,255,255,.85); border-color: rgba(255,255,255,.45); background: transparent; vertical-align: middle; }
 .study-counts { font-weight: 600; font-variant-numeric: tabular-nums; margin-right: 6px; white-space: nowrap; }
 .study-counts .current { text-decoration: underline; text-underline-offset: 3px; }
 

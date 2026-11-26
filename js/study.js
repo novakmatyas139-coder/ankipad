@@ -8,6 +8,15 @@ import { h, clear, toast, actionSheet, confirmDialog } from './ui.js';
 import { openEditor } from './browse.js';
 import { setTop, back, isNight } from './app.js';
 
+// Only real digits count (on the Czech layout that means holding Shift), so + ě š č never rate a card.
+function digitOf(e) {
+  return /^[0-9]$/.test(e.key) ? Number(e.key) : 0;
+}
+function codeDigit(e) {
+  const m = /^(?:Digit|Numpad)([0-9])$/.exec(e.code || '');
+  return m ? Number(m[1]) : 0;
+}
+
 const EASE_LABELS = ['Znovu', 'Těžké', 'Dobré', 'Snadné'];
 
 export class Reviewer {
@@ -179,7 +188,7 @@ export class Reviewer {
   renderBottom() {
     clear(this.bottom);
     if (this.side === 'q') {
-      this.bottom.append(h('button', { class: 'btn primary big show-answer', onclick: () => this.showAnswer() }, 'Zobrazit odpověď'));
+      this.bottom.append(h('button', { class: 'btn primary big show-answer', onclick: () => this.showAnswer() }, 'Zobrazit odpověď', h('kbd', { class: 'key-hint inline' }, 'mezerník')));
       return;
     }
     const ctx = C.schedCtx(this.cur.card);
@@ -187,7 +196,8 @@ export class Reviewer {
     for (let e = 1; e <= 4; e++) {
       const label = col.settings.showIntervals ? nextIntervalLabel(this.cur.card, e, ctx) : '';
       row.append(h('button', { class: `btn ease ease${e}`, onclick: () => this.answer(e) },
-        h('span', { class: 'ease-ivl' }, label), h('span', { class: 'ease-name' }, EASE_LABELS[e - 1])));
+        h('span', { class: 'ease-ivl' }, label), h('span', { class: 'ease-name' }, EASE_LABELS[e - 1]),
+        h('kbd', { class: 'key-hint' }, '⇧' + e)));
     }
     this.bottom.append(row);
   }
@@ -321,13 +331,15 @@ export class Reviewer {
     const typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable);
     if (typing) return;
     const k = e.key;
-    if (e.ctrlKey && /^[1-7]$/.test(k)) { e.preventDefault(); this.setFlag(Number(k)); return; }
+    const digit = digitOf(e);
+    const cd = codeDigit(e) || digit;
+    if (e.ctrlKey && cd >= 1 && cd <= 7) { e.preventDefault(); this.setFlag(cd); return; }
     if ((e.metaKey || e.ctrlKey) && k.toLowerCase() === 'z') { e.preventDefault(); this.undo(); return; }
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (k === ' ' || k === 'Enter') {
       e.preventDefault();
       if (this.side === 'q') this.showAnswer(); else if (this.side === 'a') this.answer(3);
-    } else if (/^[1-4]$/.test(k) && this.side === 'a') { e.preventDefault(); this.answer(Number(k)); }
+    } else if (digit >= 1 && digit <= 4 && this.side === 'a') { e.preventDefault(); this.answer(digit); }
     else if (k === 'r' || k === 'R' || k === 'F5') { e.preventDefault(); this.sounds && playSounds(this.sounds); }
     else if (k === 'z' || k === 'Z') this.undo();
     else if (k === 'e' || k === 'E') { e.preventDefault(); this.edit(); }
